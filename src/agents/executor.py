@@ -1,4 +1,4 @@
-"""Fase 3 - Executor: corre o código gerado pelo LLM num subprocesso isolado.
+"""Executor: corre o código gerado pelo LLM num subprocesso isolado.
 
 Porquê subprocesso e não exec():
   - um erro/ciclo infinito no código gerado não derruba o grafo (há timeout);

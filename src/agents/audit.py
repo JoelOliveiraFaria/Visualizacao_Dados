@@ -1,4 +1,4 @@
-"""Fase 4 - Nó de auditoria de cor.
+"""Nó de auditoria de cor.
 
 Inspeciona o CÓDIGO gerado (sem o executar) e valida se a escala de cor usada
 é adequada à natureza da variável mapeada em cor (contínua vs. categórica).

@@ -1,4 +1,4 @@
-"""Fases 3 e 5 - Nós do grafo: gerador, auditor e executor.
+"""Nós do ciclo mínimo: gerador, auditor de cor e executor.
 
 Cada nó é uma função `estado -> atualização parcial do estado`. São criados por
 `make_nodes(...)` para receberem o LLM por injeção (facilita testes com LLM falso).

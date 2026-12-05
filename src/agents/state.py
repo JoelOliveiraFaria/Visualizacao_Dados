@@ -1,4 +1,4 @@
-"""Fase 5 - Estado partilhado do grafo LangGraph."""
+"""Estado partilhado dos grafos LangGraph."""
 from __future__ import annotations
 
 import operator
@@ -20,3 +20,12 @@ class GraphState(TypedDict, total=False):
     # `operator.add` faz o LangGraph ACUMULAR as listas em vez de as substituir:
     # fica o registo completo de todas as iterações (evidência para o relatório).
     history: Annotated[list, operator.add]
+
+
+class GeometryState(GraphState, total=False):
+    """Estado do pipeline completo (src.agents.pipeline): estende o do ciclo mínimo."""
+    year_override: int | None  # ano forçado pelo chamador (ex.: --year); None = usar o da especificação
+    spec: dict            # {goal, value, categories, year}: o que se quer mostrar
+    stats: dict           # volume e cardinalidade medidos nos dados
+    critique: dict        # último veredicto do crítico visual: {approved, issues[, note]}
+    decision: dict       # geometria escolhida, alternativas permitidas, regra e justificação

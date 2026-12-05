@@ -1,4 +1,7 @@
-"""Fase 5 - Grafo cíclico LangGraph.
+"""Ciclo mínimo LangGraph (gerar -> auditar cor -> executar).
+
+O pipeline completo (src.agents.pipeline) reutiliza daqui o roteamento, o give_up e o get_llm.
+
 
         START -> generate -> audit --(aprovado)--> execute --(ok)--> END
                     ^          |                      |
@@ -99,15 +102,6 @@ def run_request(request: str, llm=None, judge_llm=None, max_iterations: int = DE
                               indent=2, ensure_ascii=False, default=str), encoding="utf-8")
     final["log_path"] = str(log)
     return final
-
-
-def save_diagram(path=None) -> str:
-    """Grava o diagrama do grafo em Mermaid (para o relatório). Não precisa de LLM."""
-    path = path or (ROOT / "outputs" / "graph.mmd")
-    class _Dummy:  # só para compilar o grafo
-        def invoke(self, *_a, **_k): raise RuntimeError
-    path.write_text(build_graph(_Dummy()).get_graph().draw_mermaid(), encoding="utf-8")
-    return str(path)
 
 
 if __name__ == "__main__":

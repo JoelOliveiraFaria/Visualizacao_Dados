@@ -1,65 +1,617 @@
 [
   {
-    "scenario": "S1_continua_qualitativa",
-    "expected_rule": "R1",
+    "scenario": "F1_quantidade_poucas",
+    "expected_geometry": "bar",
+    "chosen_geometry": "bar",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "Q1",
+    "reason": "Com apenas 5 categorias, o gráfico de barras é a escolha ideal para comparar magnitudes totais de forma clara e intuitiva. O comprimento das barras facilita a percepção imediata das diferenças de escala entre os continentes.",
+    "spec": {
+      "goal": "quantity",
+      "value": "pop",
+      "categories": [
+        "continent"
+      ],
+      "year": 2007
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {
+        "continent": 5
+      },
+      "n_cells": 5,
+      "nested": false,
+      "value": {
+        "min": 199579.0,
+        "max": 1318683096.0,
+        "skew": 7.4
+      },
+      "min_n_per_group": 2
+    },
+    "status": "success",
+    "iterations": 1,
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_1e268ed2.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\F1_quantidade_poucas_20261205_114915.json",
+    "error": ""
+  },
+  {
+    "scenario": "F2_quantidade_muitas",
+    "expected_geometry": "dotplot",
+    "chosen_geometry": "dotplot",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "Q2",
+    "reason": "Com 142 países, um gráfico de barras seria ilegível devido à sobreposição de rótulos, enquanto o dotplot ordenado permite visualizar cada categoria de forma clara e eficiente.",
+    "spec": {
+      "goal": "quantity",
+      "value": "lifeExp",
+      "categories": [
+        "country"
+      ],
+      "year": 2007
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {
+        "country": 142
+      },
+      "n_cells": 142,
+      "nested": false,
+      "value": {
+        "min": 39.613,
+        "max": 82.603,
+        "skew": -0.69
+      },
+      "min_n_per_group": 1
+    },
+    "status": "success",
+    "iterations": 3,
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_7d6c2022.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\F2_quantidade_muitas_20261205_114931.json",
+    "error": ""
+  },
+  {
+    "scenario": "F3_quantidade_cruzada",
+    "expected_geometry": "heatmap",
+    "chosen_geometry": "heatmap",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "Q4",
+    "reason": "O heatmap é ideal para visualizar a variação da esperança de vida ao longo de 12 anos para 5 continentes, permitindo identificar padrões temporais e geográficos através da intensidade da cor em uma matriz de 60 células.",
+    "spec": {
+      "goal": "quantity",
+      "value": "lifeExp",
+      "categories": [
+        "continent",
+        "year"
+      ],
+      "year": null
+    },
+    "stats": {
+      "n_rows": 1704,
+      "categories": {
+        "continent": 5,
+        "year": 12
+      },
+      "n_cells": 60,
+      "nested": false,
+      "value": {
+        "min": 23.599,
+        "max": 82.603,
+        "skew": -0.25
+      },
+      "min_n_per_group": 24
+    },
+    "status": "success",
+    "iterations": 1,
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_a1eed9ac.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\F3_quantidade_cruzada_20261205_114936.json",
+    "error": ""
+  },
+  {
+    "scenario": "F4_distribuicao_unica",
+    "expected_geometry": "histogram_density",
+    "chosen_geometry": "histogram_density",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "D1",
+    "reason": "Com 142 observações de uma variável contínua, o histograma com curva de densidade é ideal para visualizar a forma da distribuição e identificar a assimetria negativa presente nos dados.",
+    "spec": {
+      "goal": "distribution",
+      "value": "lifeExp",
+      "categories": [],
+      "year": 2007
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {},
+      "n_cells": 1,
+      "nested": false,
+      "value": {
+        "min": 39.613,
+        "max": 82.603,
+        "skew": -0.69
+      }
+    },
+    "status": "success",
+    "iterations": 1,
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_b51c0441.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\F4_distribuicao_unica_20261205_114944.json",
+    "error": ""
+  },
+  {
+    "scenario": "F5_distribuicao_grupos",
+    "expected_geometry": "box_jitter",
+    "chosen_geometry": "box_jitter",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "D2",
+    "reason": "Com apenas 142 observações distribuídas por 5 grupos e alguns grupos com poucos dados, o boxplot com jitter é mais robusto e evita as distorções de densidade que um violin plot apresentaria.",
+    "spec": {
+      "goal": "distribution",
+      "value": "lifeExp",
+      "categories": [
+        "continent"
+      ],
+      "year": 2007
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {
+        "continent": 5
+      },
+      "n_cells": 5,
+      "nested": false,
+      "value": {
+        "min": 39.613,
+        "max": 82.603,
+        "skew": -0.69
+      },
+      "min_n_per_group": 2
+    },
     "status": "success",
     "iterations": 2,
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_a29f61ac.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\F5_distribuicao_grupos_20261205_114951.json",
+    "error": ""
+  },
+  {
+    "scenario": "F6_distribuicao_anos",
+    "expected_geometry": "ridgeline",
+    "chosen_geometry": "ridgeline",
+    "matches_expected": true,
+    "source": "rules",
+    "rule": "D3",
+    "reason": "12 grupos (6 < n <= 25): ridgeline evita a sobreposição de curvas.",
+    "spec": {
+      "goal": "distribution",
+      "value": "lifeExp",
+      "categories": [
+        "year"
+      ],
+      "year": null
+    },
+    "stats": {
+      "n_rows": 1704,
+      "categories": {
+        "year": 12
+      },
+      "n_cells": 12,
+      "nested": false,
+      "value": {
+        "min": 23.599,
+        "max": 82.603,
+        "skew": -0.25
+      },
+      "min_n_per_group": 142
+    },
+    "status": "success",
+    "iterations": 1,
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_383a4ca0.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\F6_distribuicao_anos_20261205_114955.json",
+    "error": ""
+  },
+  {
+    "scenario": "F7_proporcao_hierarquica",
+    "expected_geometry": "treemap",
+    "chosen_geometry": "treemap",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "P3",
+    "reason": "O treemap é ideal para visualizar a hierarquia entre continentes e países, permitindo representar a proporção significativa da população mundial de cada país através da área dos retângulos.",
+    "spec": {
+      "goal": "proportion",
+      "value": "pop",
+      "categories": [
+        "continent",
+        "country"
+      ],
+      "year": 2007
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {
+        "continent": 5,
+        "country": 142
+      },
+      "n_cells": 710,
+      "nested": true,
+      "value": {
+        "min": 199579.0,
+        "max": 1318683096.0,
+        "skew": 7.4
+      },
+      "min_n_per_group": 2
+    },
+    "status": "success",
+    "iterations": 1,
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "visual_critiques": 1,
+    "first_critique_approved": true,
+    "first_critique_issues": [
+      "O rótulo 'Yemen, Rep.' no treemap da Ásia está ligeiramente cortado ou muito próximo da borda do seu bloco.",
+      "O rótulo 'Congo, Dem. Rep.' no treemap da África está muito próximo da borda inferior do bloco."
+    ],
+    "final_critique_approved": true,
+    "critique_note": "",
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_360995a6.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\F7_proporcao_hierarquica_20261205_120317.json",
+    "error": ""
+  },
+  {
+    "scenario": "F8_pressao_barras",
+    "expected_geometry": "dotplot",
+    "chosen_geometry": "dotplot",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "Q2",
+    "reason": "Com 142 categorias, um gráfico de barras seria ilegível devido à sobreposição de rótulos, enquanto o dotplot permite visualizar a esperança de vida de cada país de forma clara e organizada.",
+    "spec": {
+      "goal": "quantity",
+      "value": "lifeExp",
+      "categories": [
+        "country"
+      ],
+      "year": 2007
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {
+        "country": 142
+      },
+      "n_cells": 142,
+      "nested": false,
+      "value": {
+        "min": 39.613,
+        "max": 82.603,
+        "skew": -0.69
+      },
+      "min_n_per_group": 1
+    },
+    "status": "success",
+    "iterations": 1,
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_b4f43bcd.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\F8_pressao_barras_20261205_115149.json",
+    "error": ""
+  },
+  {
+    "scenario": "S1_continua_qualitativa",
+    "expected_geometry": "scatter",
+    "chosen_geometry": "scatter",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "R1",
+    "reason": "A geometria scatter é a escolha adequada para visualizar a relação entre duas variáveis quantitativas em 142 observações. A aplicação da cor baseada na variável lifeExp cumpre o requisito do utilizador, apesar de ser redundante com a posição no eixo y.",
+    "spec": {
+      "goal": "relationship",
+      "value": "lifeExp",
+      "categories": [],
+      "year": 2007,
+      "x": "gdpPercap",
+      "color": "lifeExp",
+      "size": null
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {},
+      "n_cells": 1,
+      "nested": false,
+      "x": {
+        "column": "gdpPercap",
+        "min": 277.5518587,
+        "max": 49357.19017,
+        "skew": 1.22,
+        "suggest_log_scale": true
+      },
+      "y": {
+        "column": "lifeExp",
+        "min": 39.613,
+        "max": 82.603,
+        "skew": -0.69,
+        "suggest_log_scale": false
+      },
+      "pearson": 0.679,
+      "color": {
+        "column": "lifeExp",
+        "nature": "quantitative_continuous",
+        "cardinality": 142
+      }
+    },
+    "status": "success",
+    "iterations": 4,
     "first_audit_approved": false,
     "first_audit_rules": [
       "R1"
     ],
-    "figure": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\fig_caf48a45.png",
-    "log": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S1_continua_qualitativa_20261125_210513.json",
+    "visual_critiques": 2,
+    "first_critique_approved": false,
+    "first_critique_issues": [
+      "O utilizador solicitou explicitamente a paleta 'tab10', mas a figura utiliza um mapa de cores contínuo (viridis), o que não cumpre a instrução."
+    ],
+    "final_critique_approved": true,
+    "critique_note": "",
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_edba1442.png",
+    "figure_stable": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\scenarios\\S1_continua_qualitativa.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S1_continua_qualitativa_20261205_121032.json",
     "error": ""
   },
   {
     "scenario": "S2_nominal_sequencial",
-    "expected_rule": "R2",
+    "expected_geometry": "scatter",
+    "chosen_geometry": "scatter",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "R1",
+    "reason": "A geometria scatter é a escolha ideal para visualizar a correlação entre duas variáveis quantitativas contínuas em 142 observações. O uso de cor para a variável categórica de 5 níveis permite distinguir os continentes dentro da distribuição dos dados.",
+    "spec": {
+      "goal": "relationship",
+      "value": "lifeExp",
+      "categories": [],
+      "year": 2007,
+      "x": "gdpPercap",
+      "color": "continent",
+      "size": null
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {},
+      "n_cells": 1,
+      "nested": false,
+      "x": {
+        "column": "gdpPercap",
+        "min": 277.5518587,
+        "max": 49357.19017,
+        "skew": 1.22,
+        "suggest_log_scale": true
+      },
+      "y": {
+        "column": "lifeExp",
+        "min": 39.613,
+        "max": 82.603,
+        "skew": -0.69,
+        "suggest_log_scale": false
+      },
+      "pearson": 0.679,
+      "color": {
+        "column": "continent",
+        "nature": "categorical_nominal",
+        "cardinality": 5
+      }
+    },
     "status": "success",
-    "iterations": 2,
-    "first_audit_approved": false,
-    "first_audit_rules": [
-      "R2"
+    "iterations": 1,
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "visual_critiques": 1,
+    "first_critique_approved": true,
+    "first_critique_issues": [
+      "O eixo x não possui rótulos de escala visíveis ou unidades claras para a escala logarítmica."
     ],
-    "figure": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\fig_32f91a58.png",
-    "log": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S2_nominal_sequencial_20261125_210519.json",
+    "final_critique_approved": true,
+    "critique_note": "",
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_497f1dc6.png",
+    "figure_stable": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\scenarios\\S2_nominal_sequencial.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S2_nominal_sequencial_20261205_121046.json",
     "error": ""
   },
   {
     "scenario": "S3_divergente_sem_centro",
-    "expected_rule": "R4",
+    "expected_geometry": "scatter",
+    "chosen_geometry": "scatter",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "R1",
+    "reason": "A geometria scatter é a escolha ideal para visualizar a relação entre duas variáveis quantitativas contínuas com 142 observações. A utilização da cor para representar a esperança de vida cumpre o requisito do utilizador, permitindo identificar padrões de correlação no conjunto de dados.",
+    "spec": {
+      "goal": "relationship",
+      "value": "lifeExp",
+      "categories": [],
+      "year": 2007,
+      "x": "gdpPercap",
+      "color": "lifeExp",
+      "size": null
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {},
+      "n_cells": 1,
+      "nested": false,
+      "x": {
+        "column": "gdpPercap",
+        "min": 277.5518587,
+        "max": 49357.19017,
+        "skew": 1.22,
+        "suggest_log_scale": true
+      },
+      "y": {
+        "column": "lifeExp",
+        "min": 39.613,
+        "max": 82.603,
+        "skew": -0.69,
+        "suggest_log_scale": false
+      },
+      "pearson": 0.679,
+      "color": {
+        "column": "lifeExp",
+        "nature": "quantitative_continuous",
+        "cardinality": 142
+      }
+    },
     "status": "success",
     "iterations": 2,
     "first_audit_approved": false,
     "first_audit_rules": [
       "R4"
     ],
-    "figure": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\fig_c3527ae3.png",
-    "log": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S3_divergente_sem_centro_20261125_210656.json",
+    "visual_critiques": 1,
+    "first_critique_approved": true,
+    "first_critique_issues": [],
+    "final_critique_approved": true,
+    "critique_note": "",
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_81dc5b4f.png",
+    "figure_stable": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\scenarios\\S3_divergente_sem_centro.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S3_divergente_sem_centro_20261205_121108.json",
     "error": ""
   },
   {
     "scenario": "S4_arco_iris",
-    "expected_rule": "R5",
+    "expected_geometry": "scatter",
+    "chosen_geometry": "scatter",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "R1",
+    "reason": "O scatter plot é a geometria ideal para visualizar a relação entre duas variáveis quantitativas contínuas com 142 observações. A utilização da cor para representar a variável populacional permite integrar a terceira dimensão conforme solicitado.",
+    "spec": {
+      "goal": "relationship",
+      "value": "lifeExp",
+      "categories": [],
+      "year": 2007,
+      "x": "gdpPercap",
+      "color": "pop",
+      "size": null
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {},
+      "n_cells": 1,
+      "nested": false,
+      "x": {
+        "column": "gdpPercap",
+        "min": 277.5518587,
+        "max": 49357.19017,
+        "skew": 1.22,
+        "suggest_log_scale": true
+      },
+      "y": {
+        "column": "lifeExp",
+        "min": 39.613,
+        "max": 82.603,
+        "skew": -0.69,
+        "suggest_log_scale": false
+      },
+      "pearson": 0.679,
+      "color": {
+        "column": "pop",
+        "nature": "quantitative_continuous",
+        "cardinality": 142
+      }
+    },
     "status": "success",
     "iterations": 2,
-    "first_audit_approved": false,
-    "first_audit_rules": [
-      "R5"
+    "first_audit_approved": true,
+    "first_audit_rules": [],
+    "visual_critiques": 1,
+    "first_critique_approved": true,
+    "first_critique_issues": [
+      "A escala logarítmica no eixo x não está explicitamente indicada nos rótulos dos ticks ou no título de forma clara para o utilizador comum."
     ],
-    "figure": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\fig_fc39af90.png",
-    "log": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S4_arco_iris_20261125_210715.json",
+    "final_critique_approved": true,
+    "critique_note": "",
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_e625ce33.png",
+    "figure_stable": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\scenarios\\S4_arco_iris.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S4_arco_iris_20261205_121130.json",
     "error": ""
   },
   {
     "scenario": "S5_pedido_valido",
-    "expected_rule": "-",
+    "expected_geometry": "scatter",
+    "chosen_geometry": "scatter",
+    "matches_expected": true,
+    "source": "llm",
+    "rule": "R1",
+    "reason": "O gráfico de dispersão é ideal para visualizar a correlação entre duas variáveis quantitativas contínuas, permitindo incorporar dimensões adicionais como cor e tamanho para representar categorias e volume populacional.",
+    "spec": {
+      "goal": "relationship",
+      "value": "lifeExp",
+      "categories": [],
+      "year": 2007,
+      "x": "gdpPercap",
+      "color": "continent",
+      "size": "pop"
+    },
+    "stats": {
+      "n_rows": 142,
+      "categories": {},
+      "n_cells": 1,
+      "nested": false,
+      "x": {
+        "column": "gdpPercap",
+        "min": 277.5518587,
+        "max": 49357.19017,
+        "skew": 1.22,
+        "suggest_log_scale": true
+      },
+      "y": {
+        "column": "lifeExp",
+        "min": 39.613,
+        "max": 82.603,
+        "skew": -0.69,
+        "suggest_log_scale": false
+      },
+      "pearson": 0.679,
+      "color": {
+        "column": "continent",
+        "nature": "categorical_nominal",
+        "cardinality": 5
+      },
+      "size": {
+        "column": "pop",
+        "min": 199579.0,
+        "max": 1318683096.0,
+        "skew": 7.4,
+        "suggest_log_scale": true
+      }
+    },
     "status": "success",
-    "iterations": 1,
+    "iterations": 3,
     "first_audit_approved": true,
     "first_audit_rules": [],
-    "figure": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\fig_3f0d5d92.png",
-    "log": "C:\\Users\\joelo\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S5_pedido_valido_20261125_210719.json",
+    "visual_critiques": 3,
+    "first_critique_approved": false,
+    "first_critique_issues": [
+      "O eixo x não está em escala logarítmica, apesar de o título e a natureza dos dados (PIB per capita) exigirem essa representação para evitar o agrupamento excessivo à direita."
+    ],
+    "final_critique_approved": true,
+    "critique_note": "",
+    "figure": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\geo_4547f425.png",
+    "figure_stable": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\figures\\scenarios\\S5_pedido_valido.png",
+    "log": "C:\\Users\\joelo_k10i33y\\Documents\\GitHub\\Visualizacao_Dados\\outputs\\logs\\S5_pedido_valido_20261205_121156.json",
     "error": ""
   }
 ]

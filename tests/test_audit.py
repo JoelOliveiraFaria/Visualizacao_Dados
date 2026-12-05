@@ -1,4 +1,4 @@
-"""Testes do auditor de cor (Fase 4): casos bons, maus e integração."""
+"""Testes do auditor de cor de cor: casos bons, maus e integração."""
 import pytest
 
 from src.agents.audit import audit_color, classify_cmap, load_profile, static_audit

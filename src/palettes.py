@@ -7,7 +7,7 @@ Regra de ouro: o TIPO de paleta tem de corresponder à NATUREZA da variável.
   contínua / ordenada             sequencial    ano
   contínua com centro com sentido divergente    desvio à mediana
 
-O nó de auditoria (Fase 4) verifica exatamente esta correspondência.
+O nó de auditoria de cor verifica exatamente esta correspondência.
 """
 from matplotlib.colors import TwoSlopeNorm
 

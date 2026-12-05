@@ -1,4 +1,4 @@
-"""Testes do grafo (Fase 5) com LLM falso: sem rede, sem custos."""
+"""Testes do ciclo mínimo com LLM falso: sem rede, sem custos."""
 from types import SimpleNamespace
 
 from src.agents.graph import build_graph, run_request, route_after_audit

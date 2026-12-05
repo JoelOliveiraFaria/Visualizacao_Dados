@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Artefactos gerados (figuras, scripts gerados pelo LLM, logs, resultados): regeneráveis com run_all / scenarios
+outputs/
