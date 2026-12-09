@@ -70,7 +70,7 @@ out["decision"]["geometry"], out["figure_path"], out["critique"]
 ## Como funciona o pipeline
 
 ```
-START → parse → analyze → select → generate → audit ──(aprovado)──→ execute ──(ok)──→ critique ──(aprovada)──→ END
+START → parse → analyze → select → [describe] → generate → audit ──(aprovado)──→ execute ──(ok)──→ critique ──(aprovada)──→ END
                                       ↑          │                      │                  │
                                       └──────────┴──(reprovado / erro / crítica)──────────┘   (limite → give_up → END)
 ```
@@ -80,6 +80,7 @@ START → parse → analyze → select → generate → audit ──(aprovado)�
 | `parse` | O LLM converte o pedido numa especificação estruturada (pydantic) e valida-a | pipeline LangChain |
 | `analyze` | Mede cardinalidades, nº de células, tamanho dos grupos, assimetria (sem LLM) | analisar volume e cardinalidade |
 | `select` | Regras determinísticas escolhem a geometria; um LLM pode escolher entre as **permitidas** | selecionar a geometria de forma autónoma |
+| `describe` | *(opcional, Parte II)* cadeia de prompts: estatísticas → achados → título/legenda; um validador rejeita números inventados e linguagem causal; o auditor exige o texto no código | prompt chaining que escreve legendas a partir dos coeficientes |
 | `generate` | Escreve (ou reescreve) o código matplotlib com a geometria escolhida | geração parametrizada de código |
 | `audit` | Auditoria estática (AST) da **cor** (contínuo vs categórico) e da **geometria** | nó de auditoria de cor |
 | `execute` | Corre o código num subprocesso com *timeout*; o traceback volta ao gerador | controlo de erros |
@@ -90,6 +91,10 @@ START → parse → analyze → select → generate → audit ──(aprovado)�
 duas categorias cruzadas muito grandes → heatmap; distribuições de poucos grupos → boxplot ou violin, de 7 a 25 →
 ridgeline, acima → heatmap; proporções com muitas partes ou hierárquicas → treemap; duas categorias cruzadas
 pequenas → mosaic; duas variáveis quantitativas → scatter (escala log se a assimetria for forte).
+**Parte II:** com correlação relevante (|r| ou |ρ| ≥ 0,3, significativa) e sem canal de tamanho → `scatter_fit` (reta OLS, ou
+LOESS se a relação for não linear); evolução no tempo (`trend`): até 8 séries → `line` com rótulos diretos; 9 a 25 ou países
+realçados pelo utilizador → `line_highlight` (contexto a cinzento); mais de 25 → heatmap série × ano; escala log no eixo y se o
+crescimento for exponencial.
 
 **Controlo de erros:** limite de iterações, *timeout* na execução, *retry* com *backoff* (`tenacity`) nas falhas
 da API, saída controlada, e o crítico visual nunca bloqueia uma figura válida (se falhar, a figura é aceite e
@@ -120,9 +125,10 @@ src/
     executor.py             nó execute   — corre o código num subprocesso com timeout
     critic.py               nó critique  — LLM com visão critica a imagem
     trends.py               estatística de tendências e associações (Parte II)
+    describer.py            cadeia de prompts LangChain: estatísticas → achados → título/legenda, com validador
     simple_cycle.py         ciclo mínimo (gerar → auditar cor → executar), para aprender a ideia
 notebooks/Parte1.ipynb      demonstração completa, com as saídas guardadas
-tests/                      139 testes (LLM simulado)
+tests/                      200 testes (LLM simulado)
 outputs/                    figuras, scripts gerados, logs e resultados (ignorado pelo git)
 ```
 
@@ -132,7 +138,7 @@ boxplot, ridgeline, treemap, mosaic. Com `--year` diferente do por defeito, o no
 ## Testes
 
 ```powershell
-python -m pytest -q            # 139 testes, sem rede
+python -m pytest -q            # 200 testes, sem rede
 ```
 
 Cobrem o auditor de cor (casos que têm de ser rejeitados e aceites), a seleção de geometria por cardinalidade,

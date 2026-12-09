@@ -21,6 +21,7 @@ NONLINEAR_GAP = 0.10     # |rho| - |r| acima disto: relação monotónica mas n�
 LOESS_FRAC = 0.6         # fração dos pontos usada em cada ajuste local do LOESS
 GROWTH_VARS = {"gdpPercap", "pop"}  # variáveis onde o CAGR (crescimento composto) faz sentido
 ALPHA = 0.05             # nível de significância usado para falar em "tendência clara"
+MAX_PROMPT_SERIES = 12   # acima disto, só as séries realçadas entram nos prompts (142 países não cabem)
 
 
 # ---------------------------------------------------------------------------
@@ -83,8 +84,39 @@ def trend_stats(df: pd.DataFrame, value: str, group: str | None = None, agg: str
         series["all"] = _series_stats(g.year.to_numpy(float), g[value].to_numpy(float), value)
     if not series:
         raise ValueError("Nenhuma série com pelo menos 3 observações")
-    return {"group": group, "value": value, "agg": agg, "series": series,
+    # Contagens sobre TODAS as séries (sobrevivem a `slim_trend_stats`, que corta as séries para caber no prompt).
+    summary = {"n_series": len(series),
+               "n_up": sum(1 for s in series.values() if s["direction"] == "up" and s["significant"]),
+               "n_down": sum(1 for s in series.values() if s["direction"] == "down" and s["significant"])}
+    return {"group": group, "value": value, "agg": agg, "series": series, "summary": summary,
             "suggest_log_scale": all(v["suggest_log_scale"] for v in series.values())}
+
+
+def trend_for_spec(df: pd.DataFrame, spec: dict) -> dict:
+    """`trend_stats` para uma especificação de tendência (soma para populações, mediana para o resto)."""
+    return trend_stats(df, spec["value"], spec.get("group"), agg="sum" if spec["value"] == "pop" else "median")
+
+
+def pick_highlights(stats: dict, explicit: list[str] | None = None, k: int = 2) -> list[str]:
+    """Séries a realçar num gráfico com muitas linhas.
+
+    Se o utilizador indicou quais (`explicit`), são essas. Senão: as `k` com maior declive, as `k` com menor,
+    e a que teve a maior queda entre observações consecutivas (determinístico, sem LLM).
+    """
+    ser = stats["series"]
+    if explicit:
+        return [n for n in explicit if n in ser]
+    by_slope = sorted(ser, key=lambda n: ser[n]["slope_per_decade"])
+    picks = by_slope[-k:][::-1] + by_slope[:k]
+    drops = {n: s["max_drop"]["drop"] for n, s in ser.items() if s.get("max_drop")}
+    if drops:
+        picks.append(max(drops, key=drops.get))
+    return list(dict.fromkeys(picks))  # sem repetidos, mantém a ordem
+
+
+def slim_trend_stats(stats: dict, keep: list[str]) -> dict:
+    """Cópia das estatísticas só com as séries `keep` (o `summary` continua a descrever todas)."""
+    return {**stats, "series": {n: stats["series"][n] for n in keep if n in stats["series"]}}
 
 
 # ---------------------------------------------------------------------------

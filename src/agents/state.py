@@ -30,6 +30,7 @@ class GeometryState(GraphState, total=False):
     stats: dict           # volume e cardinalidade medidos nos dados
     critique: dict        # último veredicto do crítico visual: {approved, issues[, note]}
     decision: dict       # geometria escolhida, alternativas permitidas, regra e justificação
+    chart_text: dict     # texto validado da figura (nó describe): {text, source, findings, attempts, note}
 
 
 # --- Resultado de uma auditoria (partilhado pelos auditores de cor e de geometria e pelo juiz) ---

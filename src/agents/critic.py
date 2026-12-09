@@ -39,6 +39,8 @@ de uma figura gerada por código. Aponta SÓ defeitos concretos e VISÍVEIS na i
 - marcas desenhadas em duplicado (ex.: o mesmo ponto como outlier E como ponto individual);
 - elementos a sair da área da figura, áreas vazias excessivas, eixos sem sentido;
 - cores confusas ou categorias indistinguíveis; geometria visivelmente diferente de «{geometry}».
+- em gráficos de linhas: rótulos diretos sobrepostos ou cortados, linhas indistinguíveis, tempo tratado como categorias
+  (anos com espaçamento irregular), título/subtítulo/legenda cortados ou sobrepostos ao gráfico.
 Pedido do utilizador: {request}
 Geometria pretendida: {geometry}
 

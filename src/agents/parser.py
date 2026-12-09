@@ -19,14 +19,18 @@ from src.agents.state import GeometryState
 from src.data_prep import CLEAN
 
 DEFAULT_YEAR = 2007
-GOALS = ("relationship", "quantity", "distribution", "proportion")
+GOALS = ("relationship", "quantity", "distribution", "proportion", "trend")
+TREND_GROUPS = (None, "continent", "country")
+SMOOTHINGS = (None, "none", "loess", "linear")
+MAX_HIGHLIGHTS = 8  # países realçados num gráfico de linhas: acima disto deixa de se distinguir
 
 class ChartSpec(BaseModel):
     """O que o utilizador quer mostrar, em forma estruturada."""
-    goal: Literal["relationship", "quantity", "distribution", "proportion"] = Field(
+    goal: Literal["relationship", "quantity", "distribution", "proportion", "trend"] = Field(
         description="relationship=relação entre 2 variáveis quantitativas (scatter, com cor/tamanho opcionais); "
                     "quantity=comparar valores por categoria; distribution=forma da distribuição de uma "
-                    "variável contínua; proportion=partes de um todo")
+                    "variável contínua; proportion=partes de um todo; trend=evolução de uma variável ao longo "
+                    "dos anos (linhas)")
     value: str = Field(description="coluna quantitativa a representar (lifeExp, pop ou gdpPercap); "
                                    "em 'relationship' é a variável do eixo y")
     categories: list[str] = Field(default_factory=list,
@@ -35,11 +39,23 @@ class ChartSpec(BaseModel):
     x: str | None = Field(default=None, description="só em 'relationship': coluna quantitativa do eixo x")
     color: str | None = Field(default=None, description="só em 'relationship': coluna mapeada em cor (opcional)")
     size: str | None = Field(default=None, description="só em 'relationship': coluna quantitativa mapeada em tamanho (opcional)")
+    group: str | None = Field(default=None, description="só em 'trend': 'continent' ou 'country' (uma linha por grupo); "
+                                                        "omitir para uma única linha global")
+    countries: list[str] = Field(default_factory=list,
+                                 description="só em 'trend': países a realçar (nomes como no dataset, em inglês); opcional")
+    smoothing: str | None = Field(default=None, description="só em 'trend': 'loess' ou 'linear' se o utilizador pedir "
+                                                            "uma linha de tendência suavizada; senão omitir")
 
 def normalize_spec(spec: dict) -> dict:
     """Preenche defaults: sem categoria 'year' e sem ano dado -> ano de referência."""
     s = {"goal": spec.get("goal"), "value": spec.get("value"),
          "categories": list(spec.get("categories") or []), "year": spec.get("year")}
+    if s["goal"] == "trend":  # a evolução usa TODOS os anos: nunca se filtra um ano
+        countries = list(spec.get("countries") or [])
+        group = spec.get("group") or (s["categories"][0] if s["categories"] else None) or ("country" if countries else None)
+        s.update(group=group, countries=countries, smoothing=spec.get("smoothing"))
+        s["categories"], s["year"] = [], None
+        return s
     if s["goal"] == "relationship":
         s.update(x=spec.get("x"), color=spec.get("color"), size=spec.get("size"))
         if s["color"] is None and s["categories"]:   # categoria dada num scatter = variável de cor
@@ -79,6 +95,17 @@ def validate_spec(spec: dict, profile: dict) -> list[str]:
             p.append(f"'color' desconhecida: {col!r}")
         if size is not None and (size not in profile or not profile[size]["nature"].startswith("quantitative")):
             p.append(f"'size' tem de ser uma coluna quantitativa, recebi {size!r}")
+    if spec["goal"] == "trend":
+        if spec.get("group") not in TREND_GROUPS:
+            p.append(f"'group' em 'trend' tem de ser 'continent', 'country' ou omitido, recebi {spec.get('group')!r}")
+        known = set(pd.read_csv(CLEAN, usecols=["country"])["country"])
+        p += [f"país desconhecido: {c!r}" for c in spec.get("countries", []) if c not in known]
+        if len(spec.get("countries", [])) > MAX_HIGHLIGHTS:
+            p.append(f"no máximo {MAX_HIGHLIGHTS} países realçados")
+        if spec.get("countries") and spec.get("group") != "country":
+            p.append("'countries' só faz sentido com group='country'")
+        if spec.get("smoothing") not in SMOOTHINGS:
+            p.append(f"'smoothing' tem de ser 'loess', 'linear' ou omitido, recebi {spec.get('smoothing')!r}")
     if spec["goal"] in ("quantity", "proportion") and not cats:
         p.append(f"o objetivo '{spec['goal']}' precisa de pelo menos 1 categoria")
     if spec["goal"] == "distribution" and len(cats) > 1:
@@ -97,7 +124,11 @@ def available_years() -> list[int]:
 PARSE_PROMPT = """Converte o pedido numa especificação de gráfico para o dataset Gapminder.
 Colunas: country, continent, year (categóricas/ordenada); lifeExp, pop, gdpPercap (quantitativas).
 - goal: 'relationship' (relação entre DUAS variáveis quantitativas: scatter), 'quantity' (comparar valores por
-  categoria), 'distribution' (forma da distribuição), 'proportion' (partes de um todo).
+  categoria), 'distribution' (forma da distribuição), 'proportion' (partes de um todo), 'trend' (evolução ao
+  longo dos anos: "evolução", "ao longo do tempo", "desde 1952", "tendência").
+- Só em 'trend': group = 'continent' ou 'country' (uma linha por grupo; omitir para uma linha global);
+  countries = países a realçar, com o nome em inglês como no dataset (ex.: 'China', 'India', 'Rwanda');
+  smoothing = 'loess' ou 'linear' só se pedirem uma linha de tendência suavizada. Em 'trend' não há year.
 - value: UMA coluna quantitativa (em 'relationship' é o eixo y). categories: 0 a 2 colunas categóricas (a mais agregada
   primeiro); vazio em 'relationship'.
 - Só em 'relationship': x = coluna quantitativa do eixo x; color = coluna mapeada em cor (opcional); size = coluna

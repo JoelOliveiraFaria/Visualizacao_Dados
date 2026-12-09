@@ -50,7 +50,9 @@ GEOMETRY_GUIDE = {
     "dotplot": "dot plot ORDENADO por valor: uma linha por categoria (hlines finas a cinzento + scatter), nomes no eixo y "
                "com fonte pequena, figura alta (ex.: figsize=(7, 0.16*n+2)). NÃO usar barras.",
     "heatmap": "heatmap com imshow/pcolormesh, paleta SEQUENCIAL (viridis), colorbar com unidade, "
-               "linhas/colunas ordenadas, valores anotados se couberem.",
+               "linhas/colunas ordenadas, valores anotados se couberem. Se spec.goal == 'trend': linhas = séries "
+               "(países ou continentes) ordenadas pelo declive (maior no topo), colunas = ANOS (numéricos, anos de 5 em 5), "
+               "valor = a variável pedida; com 142 países, rótulos de linha só para as séries de MEDIÇÕES.highlights.",
     "histogram_density": "histograma com density=True e curva de densidade (scipy.stats.gaussian_kde) por cima; "
                          "marcar a mediana.",
     "box_jitter": "boxplot horizontal por grupo + pontos individuais com jitter (rng com seed fixa); indicar n por grupo.",
@@ -81,6 +83,30 @@ GEOMETRY_GUIDE = {
                "área ∝ valor; legenda de continentes opcional (os rótulos de continente já identificam as cores).",
     "mosaic": "mosaic plot desenhado com Rectangle: largura da coluna ∝ total do 1.º fator, altura ∝ proporção do 2.º; "
               "fator ordenado -> paleta sequencial; mostrar contagens nas células grandes.",
+    "line": "gráfico de linhas: uma linha por série, com o ANO no eixo x como NÚMERO (anos de 5 em 5; nunca como categorias). "
+            "Séries: agregar por ano e por grupo (spec.group) com a MEDIANA (SOMA se a variável for 'pop'); group=None é uma "
+            "só linha global; MEDIÇÕES.trend.series tem a tendência de cada uma. Cor por continente com QUALITATIVE. "
+            "Rótulos DIRETOS no fim de cada linha (ax.text junto ao último ponto) em vez de legenda; para os afastar "
+            "usar `from src.plots_trends import spread_labels` (spread_labels(valores_finais, gap) devolve posições sem "
+            "sobreposição; gap ≈ 4% do intervalo do eixo y) e deixar margem à direita (ax.set_xlim com ano_max + 12). "
+            "Se PARÂMETROS.log_y for true, ax.set_yscale('log'). O eixo y NÃO precisa de começar em 0 (é uma série "
+            "temporal) mas tem de ter unidades. Marcadores pequenos ou nenhuns. Se spec.smoothing for 'loess' ou "
+            "'linear', desenhar também essa tendência a tracejado com `from src.agents.trends import smooth` "
+            "(xs, ys = smooth(x, y, 'loess')).",
+    "line_highlight": "spaghetti: TODAS as séries a cinzento fino (cor '#BDBDBD', linewidth 0.7, alpha 0.8, zorder baixo); para "
+                      "group='country' uma linha por país (df.pivot(index='year', columns='country', values=...)). As séries "
+                      "em MEDIÇÕES.highlights a cor e mais grossas (linewidth 2.2): cor = QUALITATIVE[continente do país] "
+                      "(continente = df.drop_duplicates('country').set_index('country')['continent']). Rótulos diretos dos "
+                      "realces numa coluna à direita, ordenados pelo último valor e afastados com `from src.plots_trends "
+                      "import spread_labels`. ANO no eixo x como número. Se PARÂMETROS.log_y for true, ax.set_yscale('log'). "
+                      "Dizer na figura que o cinzento é o contexto. Título e eixos com unidades.",
+    "scatter_fit": "scatter com linha de ajuste: pontos como num scatter normal (cor e escala log conforme as MEDIÇÕES: "
+                   "x/y.suggest_log_scale) e, POR CIMA, a linha de ajuste. PARÂMETROS.fit == 'linear': reta OLS (np.polyfit "
+                   "ou scipy.stats.linregress), ajustada sobre log10(x) se x estiver em escala log, e desenhada com os x "
+                   "originais; 'loess': `from src.agents.trends import smooth` e ax.plot(*smooth(x, y, 'loess')) (com x em "
+                   "log10 se for o caso, convertendo de volta com 10**). Escrever na figura r e ρ (MEDIÇÕES.association."
+                   "pearson / spearman) e n. Com cor por continente: QUALITATIVE nos pontos e a linha de ajuste em cinzento "
+                   "escuro ('#4D4D4D'), não colorida (a cor já codifica o continente).",
 }
 
 SYSTEM_PROMPT = """És um programador especialista em visualização de dados com Python (matplotlib, pandas, scipy).
@@ -106,6 +132,26 @@ REGRAS (o código é AUDITADO e rejeitado se as violar):
 
 RESPOSTA: apenas um bloco ```python ... ``` com o código completo, sem explicações."""
 
+def _chart_text_block(t: dict) -> str:
+    """Texto da figura já validado (nó `describe`): o gerador tem de o usar tal como está."""
+    lit = lambda s: json.dumps(s, ensure_ascii=False)  # um literal JSON é também um literal Python válido
+    lines = ["TEXTO OBRIGATÓRIO (já validado contra as estatísticas). Usa EXATAMENTE estas strings, escritas como "
+             "literais no código; NÃO as reescrevas, NÃO as resumas e NÃO acrescentes números:",
+             f"TITLE = {lit(t['title'])}"]
+    if t["subtitle"]:
+        lines.append(f"SUBTITLE = {lit(t['subtitle'])}")
+    if t["caption"]:
+        lines.append(f"CAPTION = {lit(t['caption'])}")
+    for i, a in enumerate(t["annotations"], 1):
+        lines.append(f"ANNOTATION_{i} = {lit(a['label'])}" + (f"  (junto ao ano {a['year']})" if a["year"] else ""))
+    if t["x_label"] or t["y_label"]:
+        lines.append(f"X_LABEL = {lit(t['x_label'])}; Y_LABEL = {lit(t['y_label'])}")
+    lines.append("Colocação: ax.set_title(TITLE, loc='left'); SUBTITLE logo por baixo do título (ax.text em coordenadas "
+                 "do eixo, ou fig.text); CAPTION em fig.text no fundo, pequena e a cinzento; cada ANNOTATION junto ao "
+                 "ponto a que se refere (ax.annotate), com o texto exatamente como dado.")
+    return "\n".join(lines)
+
+
 def build_user_prompt(state: GeometryState) -> str:
     sp, dec = state["spec"], state["decision"]
     parts = [f"DICIONÁRIO DE DADOS:\n{_slim_profile(state['profile'])}",
@@ -116,6 +162,11 @@ def build_user_prompt(state: GeometryState) -> str:
     if sp["year"] is not None:
         parts.append(f"Filtrar year == {sp['year']}.")
     parts.append("Se houver várias linhas por categoria, agregar: soma para contagens/populações, média para taxas.")
+    params = {k: v for k, v in dec.items() if k not in ("geometry", "allowed", "rule", "reason", "source", "note")}
+    if params:  # parâmetros da geometria decididos pelas regras (ex.: escala log, tipo de ajuste)
+        parts.append(f"PARÂMETROS DA GEOMETRIA (obrigatórios): {json.dumps(params, ensure_ascii=False)}")
+    if state.get("chart_text") and state["chart_text"]["text"]["title"]:
+        parts.append(_chart_text_block(state["chart_text"]["text"]))
     if state.get("code") and (state.get("feedback") or state.get("error")):
         parts.append(f"O teu código anterior:\n```python\n{state['code']}\n```")
         if state.get("feedback"):

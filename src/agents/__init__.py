@@ -11,6 +11,7 @@ UM FICHEIRO POR PAPEL (a ordem em que correm no grafo):
   parser.py             interpreta o pedido numa especificação validada          (usa LLM)
   analyst.py            mede volume e cardinalidade dos dados                    (sem LLM)
   selector.py           escolhe a geometria: regras + LLM opcional               (LLM opcional)
+  describer.py          nó describe: título e legenda a partir das estatísticas  (LLM opcional, tem fallback)
   generator.py          escreve/reescreve o código matplotlib                    (usa LLM)
   auditor.py            reprova código com geometria ou cor erradas              (sem LLM)
     color_auditor.py      regras de cor: contínuo vs categórico, arco-íris...

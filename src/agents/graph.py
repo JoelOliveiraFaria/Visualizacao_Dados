@@ -5,12 +5,13 @@ Este ficheiro NÃO tem lógica de visualização: só montagem e roteamento. Cad
     parse     parser.py      interpreta o pedido numa especificação
     analyze   analyst.py     mede volume e cardinalidade
     select    selector.py    escolhe a geometria
+    describe  describer.py   escreve título e legenda a partir das estatísticas (opcional; trend e relationship)
     generate  generator.py   escreve (ou reescreve) o código
     audit     auditor.py     valida geometria e cor (color_auditor.py, judge.py)
     execute   executor.py    corre o código num subprocesso
     critique  critic.py      um LLM com visão critica a imagem (opcional)
 
-    START -> parse --(spec ok)--> analyze -> select -> generate -> audit --(ok)--> execute --(ok)--> critique --> END
+    START -> parse --(spec ok)--> analyze -> select -> [describe] -> generate -> audit --(ok)--> execute --(ok)--> critique --> END
                |                                          ^          |                |                |
                +--(spec inválida)--> END                  +----------+----------------+----------------+
                                                           (feedback / traceback / crítica; limite -> give_up)
@@ -28,6 +29,7 @@ from langgraph.graph import END, START, StateGraph
 from src.agents.analyst import make_analyze_node
 from src.agents.auditor import make_audit_node
 from src.agents.critic import make_critique_node
+from src.agents.describer import make_describe_node
 from src.agents.executor import make_execute_node
 from src.agents.generator import make_generate_node
 from src.agents.parser import make_parse_node
@@ -88,18 +90,22 @@ def give_up(state: GeometryState) -> dict:
 # ---------------------------------------------------------------------------
 # Montagem
 # ---------------------------------------------------------------------------
-def build_pipeline(llm, selector_llm=None, judge_llm=None, critic_llm=None):
+def build_pipeline(llm, selector_llm=None, judge_llm=None, critic_llm=None, describer_llm=None):
     """Constrói e compila o pipeline completo.
 
     llm          : gera o código e (se não houver `spec`) interpreta o pedido.
     selector_llm : opcional; escolhe entre as geometrias permitidas e justifica.
     judge_llm    : opcional; juiz LLM da auditoria de cor.
     critic_llm   : opcional; modelo COM VISÃO que critica o PNG (ativa o nó `critique`).
+    describer_llm: opcional; ativa o nó `describe` (cadeia de prompts que escreve o título e a legenda a partir
+                   das estatísticas, só para 'trend' e 'relationship'). Sem ele o pipeline não impõe texto.
     """
     g = StateGraph(GeometryState)
     g.add_node("parse", make_parse_node(llm))
     g.add_node("analyze", make_analyze_node())
     g.add_node("select", make_select_node(selector_llm))
+    if describer_llm is not None:
+        g.add_node("describe", make_describe_node(describer_llm))
     g.add_node("generate", make_generate_node(llm))
     g.add_node("audit", make_audit_node(judge_llm))
     g.add_node("execute", make_execute_node("geo"))
@@ -110,7 +116,11 @@ def build_pipeline(llm, selector_llm=None, judge_llm=None, critic_llm=None):
     g.add_edge(START, "parse")
     g.add_conditional_edges("parse", route_after_parse, {"analyze": "analyze", "end": END})
     g.add_edge("analyze", "select")
-    g.add_edge("select", "generate")
+    if describer_llm is None:
+        g.add_edge("select", "generate")
+    else:  # describe nunca falha (cai no template), por isso não precisa de roteamento condicional
+        g.add_edge("select", "describe")
+        g.add_edge("describe", "generate")
     g.add_conditional_edges("generate", route_after_generate, {"audit": "audit", "end": END})
     g.add_conditional_edges("audit", route_after_audit,
                             {"execute": "execute", "generate": "generate", "give_up": "give_up"})
@@ -136,7 +146,7 @@ def get_llm(model: str | None = None):
 
 def run_pipeline(request: str, spec: dict | None = None, llm=None, selector_llm=None, judge_llm=None,
                  critic_llm=None, max_iterations: int = DEFAULT_MAX_ITERATIONS, label: str = "geo",
-                 year: int | None = None) -> dict:
+                 year: int | None = None, describer_llm=None) -> dict:
     """Corre o pipeline para um pedido, grava o log JSON e devolve o estado final.
 
     `spec`, se dada, dispensa o nó de interpretação do LLM.
@@ -144,7 +154,7 @@ def run_pipeline(request: str, spec: dict | None = None, llm=None, selector_llm=
     `critic_llm`, se dado, ativa o nó de crítica visual (modelo com visão).
     """
     llm = llm or get_llm()
-    graph = build_pipeline(llm, selector_llm, judge_llm, critic_llm)
+    graph = build_pipeline(llm, selector_llm, judge_llm, critic_llm, describer_llm)
     init = {"request": request, "profile": load_profile(), "iterations": 0, "max_iterations": max_iterations,
             "history": [], "status": "running", "year_override": year}
     if spec:
@@ -164,6 +174,6 @@ def save_pipeline_diagram(path=None) -> str:
 
     class _Dummy:
         def invoke(self, *_a, **_k): raise RuntimeError
-    graph = build_pipeline(_Dummy(), critic_llm=_Dummy())  # com o nó de crítica visual
+    graph = build_pipeline(_Dummy(), critic_llm=_Dummy(), describer_llm=_Dummy())  # com crítica visual e descritor
     path.write_text(graph.get_graph().draw_mermaid(), encoding="utf-8")
     return str(path)

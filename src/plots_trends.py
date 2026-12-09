@@ -40,8 +40,9 @@ def _n(v, nd=1, sign=False):
     return s.replace(".", ",").replace("-", "−")
 
 
-def _spread(ys, gap, floor=None):
+def spread_labels(ys, gap, floor=None):
     """Afasta valores para que rótulos consecutivos não se sobreponham (distância mínima `gap`).
+    Pública: o código gerado pelo pipeline importa-a (`from src.plots_trends import spread_labels`).
 
     `floor`: valor mínimo permitido para o rótulo mais baixo (evita rótulos em cima do eixo).
     """
@@ -57,6 +58,9 @@ def _spread(ys, gap, floor=None):
     out = np.empty_like(pos)
     out[order] = pos
     return out
+
+
+_spread = spread_labels  # nome antigo (usado neste módulo e nos testes)
 
 
 def _end_labels(ax, x, ys, names, colors, gap, dx, log=False, fontsize=9, floor=None):

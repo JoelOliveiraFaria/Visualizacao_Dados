@@ -19,6 +19,9 @@ ax.set_xscale("log")
 ax.set(title="t", xlabel="PIB per capita (USD, log)", ylabel="Esperança de vida (anos)")
 plt.savefig(OUTPUT_PATH)
 '''
+# Sem canal de tamanho e com correlação forte, a regra R2 escolhe scatter_fit: o código tem de ajustar uma linha.
+GOOD_FIT = GOOD.replace("plt.savefig(OUTPUT_PATH)", "import numpy as np\nk = np.polyfit(np.log10(d.gdpPercap), d.lifeExp, 1)\n"
+                        "xs = np.sort(d.gdpPercap.to_numpy())\nax.plot(xs, np.polyval(k, np.log10(xs)))\nplt.savefig(OUTPUT_PATH)")
 BAD_COLOR = GOOD.replace('cmap="viridis"', 'cmap="tab10"')        # R1: variável contínua + paleta qualitativa
 BAD_RAINBOW = GOOD.replace('cmap="viridis"', 'cmap="jet"')         # R5: arco-íris
 BARS = GOOD.replace("ax.scatter(d.gdpPercap, d.lifeExp, c=d.lifeExp, cmap=\"viridis\")", "ax.bar(d.country.astype(str), d.lifeExp)")
@@ -106,15 +109,17 @@ def test_valid_scatter_first_try_with_visual_critic():
 
 def test_parse_node_builds_relationship_spec_from_request():
     spec = dict(goal="relationship", value="lifeExp", x="gdpPercap", color="continent")
-    out = run_pipeline("PIB vs esperança de vida, cor por continente", None, FakeLLM(GOOD, spec=spec), label="p_parse")
+    out = run_pipeline("PIB vs esperança de vida, cor por continente", None, FakeLLM(GOOD_FIT, spec=spec), label="p_parse")
     assert out["status"] == "success" and out["spec"]["x"] == "gdpPercap" and out["spec"]["year"] == 2007
+    assert out["decision"]["geometry"] == "scatter_fit" and out["decision"]["fit"] == "loess"  # sem tamanho + correlação forte
 
 
 # ---------------------------------------------------------------------------
 # Um só grafo: ponto de entrada e mapa de requisitos
 # ---------------------------------------------------------------------------
 def test_every_node_maps_to_a_requirement():
-    nodes = set(build_pipeline(FakeLLM(GOOD), critic_llm=FakeCritic([])).get_graph().nodes) - {"__start__", "__end__"}
+    full = build_pipeline(FakeLLM(GOOD), critic_llm=FakeCritic([]), describer_llm=FakeLLM(GOOD))  # grafo completo
+    nodes = set(full.get_graph().nodes) - {"__start__", "__end__"}
     assert nodes == set(NODE_REQUIREMENTS)
     assert "auditoria" in NODE_REQUIREMENTS["audit"] and "cardinalidade" in NODE_REQUIREMENTS["analyze"]
 

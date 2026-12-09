@@ -17,6 +17,8 @@ NODE_REQUIREMENTS = {
     "parse":    "Pipeline LangChain: saída estruturada (pydantic) converte o pedido numa especificação validada",
     "analyze":  "Requisito: analisa o volume e a cardinalidade das variáveis no dataset",
     "select":   "Requisito: seleciona de forma autónoma a geometria mais indicada (regras + LLM com guarda-corpos)",
+    "describe": "Requisito (Parte II): prompt chaining LangChain extrai tendências e escreve título/legenda a partir dos "
+                "coeficientes; validador determinístico rejeita números inventados e linguagem causal",
     "generate": "Geração de código gráfico parametrizada (LLM), com reescrita guiada por feedback",
     "audit":    "Requisito: nó de auditoria que valida as escalas de cor (contínuo vs categórico); valida também a geometria",
     "execute":  "Execução isolada do código gerado; o traceback volta ao gerador (controlo de erros)",
@@ -35,7 +37,8 @@ def main(argv=None) -> None:
     args = ap.parse_args(argv)
     req = " ".join(args.request) or "Esperança de vida por país em 2007"
     llm = get_llm()
-    out = run_pipeline(req, llm=llm, selector_llm=llm, critic_llm=None if args.no_critic else llm, year=args.year)
+    out = run_pipeline(req, llm=llm, selector_llm=llm, critic_llm=None if args.no_critic else llm, year=args.year,
+                       describer_llm=llm)
     dec = out.get("decision", {})
     print("estado:", out["status"], "| iterações:", out["iterations"])
     crit = out.get("critique")
