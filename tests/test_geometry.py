@@ -3,9 +3,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.agents.audit import load_profile
-from src.agents.geometry import (ChartSpec, GeometryChoice, analyze_data, audit_geometry, build_geometry_graph,
-                                 choose_geometry, normalize_spec, route_after_parse, run_geometry, validate_spec)
+from src.data_prep import load_profile
+from src.agents.parser import ChartSpec, normalize_spec, validate_spec
+from src.agents.selector import GeometryChoice, choose_geometry
+from src.agents.analyst import analyze_data
+from src.agents.auditor import audit_geometry
+from src.agents.graph import build_pipeline, route_after_parse, run_pipeline
 
 PROFILE = load_profile()
 
@@ -176,50 +179,50 @@ def test_audit_rejects_pie_and_3d_and_syntax_errors():
 # O grafo completo
 # ---------------------------------------------------------------------------
 def test_graph_valid_first_try_records_decision():
-    out = run_geometry("esperança de vida por país", SPEC_COUNTRY, FakeLLM(DOTPLOT), label="g_ok")
+    out = run_pipeline("esperança de vida por país", SPEC_COUNTRY, FakeLLM(DOTPLOT), label="g_ok")
     assert out["status"] == "success" and out["iterations"] == 1 and out["figure_path"]
     assert out["decision"]["geometry"] == "dotplot" and out["stats"]["categories"] == {"country": 142}
 
 
 def test_prompt_contains_chosen_geometry():
     llm = FakeLLM(DOTPLOT)
-    run_geometry("x", SPEC_COUNTRY, llm, label="g_prompt")
+    run_pipeline("x", SPEC_COUNTRY, llm, label="g_prompt")
     assert "GEOMETRIA OBRIGATÓRIA: dotplot" in llm.prompts[0] and "year == 2007" in llm.prompts[0]
 
 
 def test_audit_forces_rewrite_when_code_ignores_geometry():
     """O LLM insiste em barras para 142 países: o auditor rejeita e o feedback chega ao gerador."""
     llm = FakeLLM(BARS, DOTPLOT)
-    out = run_geometry("x", SPEC_COUNTRY, llm, label="g_rewrite")
+    out = run_pipeline("x", SPEC_COUNTRY, llm, label="g_rewrite")
     assert out["status"] == "success" and out["iterations"] == 2
     assert "G2" in llm.prompts[1] and out["history"][1]["approved"] is False
 
 
 def test_runtime_error_forces_rewrite():
     llm = FakeLLM(BAD_RUNTIME, DOTPLOT)
-    out = run_geometry("x", SPEC_COUNTRY, llm, label="g_run")
+    out = run_pipeline("x", SPEC_COUNTRY, llm, label="g_run")
     assert out["status"] == "success" and out["iterations"] == 2 and "AttributeError" in llm.prompts[1]
 
 
 def test_gives_up_at_limit():
-    out = run_geometry("x", SPEC_COUNTRY, FakeLLM(BARS), max_iterations=2, label="g_giveup")
+    out = run_pipeline("x", SPEC_COUNTRY, FakeLLM(BARS), max_iterations=2, label="g_giveup")
     assert out["status"] == "failed" and out["iterations"] == 2 and "Desistiu" in out["error"]
 
 
 def test_invalid_spec_ends_before_generating():
     llm = FakeLLM(DOTPLOT)
-    out = run_geometry("x", dict(goal="quantity", value="continent", categories=["country"]), llm, label="g_inv")
+    out = run_pipeline("x", dict(goal="quantity", value="continent", categories=["country"]), llm, label="g_inv")
     assert out["status"] == "failed" and "inválida" in out["error"] and llm.prompts == []
 
 
 def test_parse_node_builds_spec_from_request():
     llm = FakeLLM(DOTPLOT, spec=dict(goal="quantity", value="lifeExp", categories=["country"]))
-    out = run_geometry("esperança de vida por país", None, llm, label="g_parse")
+    out = run_pipeline("esperança de vida por país", None, llm, label="g_parse")
     assert out["status"] == "success" and out["spec"]["year"] == 2007
 
 
 def test_parse_failure_ends_cleanly():
-    out = run_geometry("x", None, FakeLLM(DOTPLOT, spec=None), label="g_parsefail")
+    out = run_pipeline("x", None, FakeLLM(DOTPLOT, spec=None), label="g_parsefail")
     assert out["status"] == "failed" and "interpretar" in out["error"]
 
 
@@ -228,7 +231,7 @@ def test_llm_failure_ends_cleanly(monkeypatch):
         def invoke(self, _): raise ConnectionError("sem rede")
     import tenacity
     monkeypatch.setattr(tenacity.nap.time, "sleep", lambda s: None)
-    out = run_geometry("x", SPEC_COUNTRY, Boom(), label="g_boom")
+    out = run_pipeline("x", SPEC_COUNTRY, Boom(), label="g_boom")
     assert out["status"] == "failed" and "Falha do LLM" in out["error"]
 
 
@@ -237,20 +240,20 @@ def test_llm_failure_ends_cleanly(monkeypatch):
 # ---------------------------------------------------------------------------
 def test_selector_llm_may_choose_among_allowed():
     spec = dict(goal="quantity", value="pop", categories=["continent"])  # regras: bar; permitidas: bar, dotplot
-    out = run_geometry("x", spec, FakeLLM(DOTPLOT), selector_llm=FakeSelector("dotplot"), label="g_sel")
+    out = run_pipeline("x", spec, FakeLLM(DOTPLOT), selector_llm=FakeSelector("dotplot"), label="g_sel")
     assert out["decision"]["geometry"] == "dotplot" and out["decision"]["source"] == "llm"
     assert out["decision"]["reason"] == "porque sim"
 
 
 def test_selector_llm_cannot_override_disallowed():
     """Com 142 categorias só o dot plot é permitido: 'bar' proposto pelo LLM é ignorado."""
-    out = run_geometry("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), selector_llm=FakeSelector("bar"), label="g_guard")
+    out = run_pipeline("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), selector_llm=FakeSelector("bar"), label="g_guard")
     assert out["decision"]["geometry"] == "dotplot" and out["decision"]["source"] == "rules"
     assert "não permitida" in out["decision"]["note"]
 
 
 def test_selector_failure_falls_back_to_rules():
-    out = run_geometry("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), selector_llm=FakeSelector(error=TimeoutError("x")), label="g_selfail")
+    out = run_pipeline("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), selector_llm=FakeSelector(error=TimeoutError("x")), label="g_selfail")
     assert out["status"] == "success" and out["decision"]["source"] == "rules" and "indisponível" in out["decision"]["note"]
 
 
@@ -263,7 +266,7 @@ def test_routing_after_parse():
 
 
 def test_graph_compiles_with_nodes():
-    names = set(build_geometry_graph(FakeLLM(DOTPLOT)).get_graph().nodes)
+    names = set(build_pipeline(FakeLLM(DOTPLOT)).get_graph().nodes)
     assert {"parse", "analyze", "select", "generate", "audit", "execute", "give_up"} <= names
 
 
@@ -278,13 +281,13 @@ def test_year_without_data_is_rejected_with_available_years():
 
 def test_invalid_year_ends_before_generating():
     llm = FakeLLM(DOTPLOT)
-    out = run_geometry("x", SPEC_COUNTRY, llm, year=2005, label="g_year")
+    out = run_pipeline("x", SPEC_COUNTRY, llm, year=2005, label="g_year")
     assert out["status"] == "failed" and "ano sem dados" in out["error"] and llm.prompts == []
 
 
 def test_year_override_replaces_spec_year():
     llm = FakeLLM(DOTPLOT)
-    out = run_geometry("x", SPEC_COUNTRY, llm, year=2002, label="g_year2")
+    out = run_pipeline("x", SPEC_COUNTRY, llm, year=2002, label="g_year2")
     assert out["status"] == "success" and out["spec"]["year"] == 2002 and "year == 2002" in llm.prompts[0]
 
 
@@ -303,7 +306,7 @@ def test_treemap_layout_areas_proportional_and_tiles_rectangle():
 
 
 def test_treemap_guide_shows_the_real_api():
-    from src.agents.geometry import GEOMETRY_GUIDE
+    from src.agents.generator import GEOMETRY_GUIDE
     g = GEOMETRY_GUIDE["treemap"]
     assert "treemap_layout" in g and "TUPLOS" in g and "NÃO usar a biblioteca" in g
 
@@ -311,8 +314,8 @@ def test_treemap_guide_shows_the_real_api():
 # ---------------------------------------------------------------------------
 # Crítica visual: um LLM com visão olha para o PNG e devolve defeitos
 # ---------------------------------------------------------------------------
-from src.agents.geometry import (VisualIssue, VisualVerdict, encode_figure, route_after_critique,  # noqa: E402
-                                 route_after_execute_visual)
+from src.agents.critic import VisualIssue, VisualVerdict, encode_figure  # noqa: E402
+from src.agents.graph import route_after_critique, route_after_execute_visual  # noqa: E402
 
 
 class FakeCritic:
@@ -349,7 +352,7 @@ def test_encode_figure_downsizes_large_images(tmp_path):
 
 def test_critic_approves_clean_figure_and_receives_the_image():
     critic = FakeCritic([])
-    out = run_geometry("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=critic, label="g_crit_ok")
+    out = run_pipeline("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=critic, label="g_crit_ok")
     assert out["status"] == "success" and out["iterations"] == 1 and out["critique"]["approved"] is True
     parts = critic.messages[0].content                              # texto + imagem
     assert parts[0]["type"] == "text" and "dotplot" in parts[0]["text"]
@@ -359,7 +362,7 @@ def test_critic_approves_clean_figure_and_receives_the_image():
 def test_visual_error_forces_rewrite_with_feedback():
     """O crítico vê sobreposição de rótulos: o feedback chega ao gerador, que reescreve."""
     llm = FakeLLM(DOTPLOT, DOTPLOT)
-    out = run_geometry("x", SPEC_COUNTRY, llm, critic_llm=FakeCritic(OVERLAP, []), label="g_crit_rw")
+    out = run_pipeline("x", SPEC_COUNTRY, llm, critic_llm=FakeCritic(OVERLAP, []), label="g_crit_rw")
     assert out["status"] == "success" and out["iterations"] == 2 and out["critique"]["approved"] is True
     assert "[VISUAL/error]" in llm.prompts[1] and "Syria" in llm.prompts[1] and "reduzir a fonte" in llm.prompts[1]
     stages = [h["stage"] for h in out["history"]]
@@ -367,20 +370,20 @@ def test_visual_error_forces_rewrite_with_feedback():
 
 
 def test_warnings_alone_do_not_block():
-    out = run_geometry("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=FakeCritic(MINOR), label="g_crit_warn")
+    out = run_pipeline("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=FakeCritic(MINOR), label="g_crit_warn")
     assert out["iterations"] == 1 and out["critique"]["approved"] is True and len(out["critique"]["issues"]) == 1
 
 
 def test_persistent_visual_errors_accept_figure_at_limit():
     """No limite de iterações a figura (válida) é aceite e os problemas ficam registados, sem falhar."""
-    out = run_geometry("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=FakeCritic(OVERLAP), max_iterations=2,
+    out = run_pipeline("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=FakeCritic(OVERLAP), max_iterations=2,
                        label="g_crit_lim")
     assert out["status"] == "success" and out["iterations"] == 2 and out["figure_path"]
     assert out["critique"]["approved"] is False and out["critique"]["issues"][0]["severity"] == "error"
 
 
 def test_critic_failure_never_blocks_the_figure():
-    out = run_geometry("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=FakeCritic(error=ValueError("saída inválida")),
+    out = run_pipeline("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=FakeCritic(error=ValueError("saída inválida")),
                        label="g_crit_fail")
     assert out["status"] == "success" and out["iterations"] == 1
     assert out["critique"]["approved"] is True and "indisponível" in out["critique"]["note"]
@@ -390,14 +393,14 @@ def test_critic_network_error_is_retried(monkeypatch):
     import tenacity
     monkeypatch.setattr(tenacity.nap.time, "sleep", lambda s: None)
     critic = FakeCritic(error=ConnectionError("sem rede"))
-    out = run_geometry("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=critic, label="g_crit_net")
+    out = run_pipeline("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), critic_llm=critic, label="g_crit_net")
     assert len(critic.messages) == 3 and out["status"] == "success" and "indisponível" in out["critique"]["note"]
 
 
 def test_no_critic_means_no_critique_node():
-    assert "critique" not in set(build_geometry_graph(FakeLLM(DOTPLOT)).get_graph().nodes)
-    assert "critique" in set(build_geometry_graph(FakeLLM(DOTPLOT), critic_llm=FakeCritic([])).get_graph().nodes)
-    out = run_geometry("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), label="g_nocrit")
+    assert "critique" not in set(build_pipeline(FakeLLM(DOTPLOT)).get_graph().nodes)
+    assert "critique" in set(build_pipeline(FakeLLM(DOTPLOT), critic_llm=FakeCritic([])).get_graph().nodes)
+    out = run_pipeline("x", SPEC_COUNTRY, FakeLLM(DOTPLOT), label="g_nocrit")
     assert out["status"] == "success" and "critique" not in out
 
 
@@ -443,13 +446,14 @@ def test_label_if_fits_depends_on_figure_size():
 
 
 def test_treemap_guide_requires_label_helper():
-    from src.agents.geometry import GEOMETRY_GUIDE
+    from src.agents.generator import GEOMETRY_GUIDE
     g = GEOMETRY_GUIDE["treemap"]
     assert "label_if_fits" in g and "contorno do continente" in g
 
 
 def test_contrast_color_and_prompt_rules():
-    from src.agents.geometry import CRITIC_PROMPT, GEOMETRY_GUIDE
+    from src.agents.critic import CRITIC_PROMPT
+    from src.agents.generator import GEOMETRY_GUIDE
     from src.palettes import QUALITATIVE
     from src.plots import contrast_color
     assert contrast_color(QUALITATIVE["Africa"]) == "black"      # amarelo/laranja: texto escuro

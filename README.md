@@ -86,7 +86,7 @@ START → parse → analyze → select → generate → audit ──(aprovado)�
 | `critique` | Um LLM com visão avalia o PNG e devolve defeitos (sobreposição, contraste…) | crítica visual |
 | `give_up` | Saída controlada no limite de iterações, sem exceções | robustez do ciclo |
 
-**Regras de seleção** (constantes em `src/agents/geometry.py`): até 12 categorias → barras; mais → dot plot;
+**Regras de seleção** (constantes em `src/agents/selector.py`): até 12 categorias → barras; mais → dot plot;
 duas categorias cruzadas muito grandes → heatmap; distribuições de poucos grupos → boxplot ou violin, de 7 a 25 →
 ridgeline, acima → heatmap; proporções com muitas partes ou hierárquicas → treemap; duas categorias cruzadas
 pequenas → mosaic; duas variáveis quantitativas → scatter (escala log se a assimetria for forte).
@@ -104,16 +104,25 @@ src/
   data_prep.py              validação e limpeza; dicionário de variáveis (natureza de cada coluna)
   palettes.py               paletas: qualitativa (Okabe-Ito), sequencial (viridis), divergente (RdBu)
   plots.py                  figuras de referência F1–F6 e G1–G9   (python -m src.plots [--year])
+  plots_trends.py           figuras de referência H1–H8 (Parte II)  (python -m src.plots_trends [--year])
   scenarios.py              13 cenários com o LLM real
-  agents/
-    pipeline.py             ponto de entrada + mapa nó → requisito
-    geometry.py             especificação, análise, regras de seleção, auditoria de geometria, nós e grafo
-    audit.py                auditor de cor (estático + juiz LLM opcional)
-    executor.py             execução isolada do código gerado
-    graph.py, nodes.py      ciclo mínimo (gerar → auditar cor → executar); utilitários reutilizados
-    state.py                estado dos grafos
+  agents/                   um ficheiro por papel (ver o mapa em src/agents/__init__.py)
+    pipeline.py             ponto de entrada (comando) + mapa nó → requisito do enunciado
+    graph.py                o grafo: liga os nós e decide o próximo passo (só montagem e roteamento)
+    state.py                o estado partilhado + tipos Finding/AuditResult
+    parser.py               nó parse     — interpreta o pedido numa especificação validada
+    analyst.py              nó analyze   — mede volume e cardinalidade (sem LLM)
+    selector.py             nó select    — regras de geometria + LLM opcional (limiares à vista)
+    generator.py            nó generate  — prompts e escrita/reescrita do código
+    auditor.py              nó audit     — geometria (AST) + cor
+      color_auditor.py        regras de cor (contínuo vs categórico, arco-íris…)
+      judge.py                juiz LLM opcional da cor
+    executor.py             nó execute   — corre o código num subprocesso com timeout
+    critic.py               nó critique  — LLM com visão critica a imagem
+    trends.py               estatística de tendências e associações (Parte II)
+    simple_cycle.py         ciclo mínimo (gerar → auditar cor → executar), para aprender a ideia
 notebooks/Parte1.ipynb      demonstração completa, com as saídas guardadas
-tests/                      119 testes (LLM simulado)
+tests/                      139 testes (LLM simulado)
 outputs/                    figuras, scripts gerados, logs e resultados (ignorado pelo git)
 ```
 
@@ -123,7 +132,7 @@ boxplot, ridgeline, treemap, mosaic. Com `--year` diferente do por defeito, o no
 ## Testes
 
 ```powershell
-python -m pytest -q            # 119 testes, sem rede
+python -m pytest -q            # 139 testes, sem rede
 ```
 
 Cobrem o auditor de cor (casos que têm de ser rejeitados e aceites), a seleção de geometria por cardinalidade,

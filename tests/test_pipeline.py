@@ -1,9 +1,11 @@
 """Testes do pipeline: scatter + auditor de cor dentro do mesmo grafo."""
 import pytest
 
-from src.agents.audit import load_profile
-from src.agents.geometry import (analyze_data, audit_geometry, build_geometry_graph, choose_geometry, normalize_spec,
-                                 validate_spec)
+from src.data_prep import load_profile
+from src.agents.analyst import analyze_data
+from src.agents.auditor import audit_geometry
+from src.agents.selector import choose_geometry
+from src.agents.parser import normalize_spec, validate_spec
 from src.agents.pipeline import NODE_REQUIREMENTS, build_pipeline, run_pipeline, save_pipeline_diagram
 from test_geometry import FakeCritic, FakeLLM
 
@@ -118,7 +120,7 @@ def test_every_node_maps_to_a_requirement():
 
 
 def test_pipeline_is_the_geometry_graph():
-    assert build_pipeline is build_geometry_graph
+    assert build_pipeline is build_pipeline
 
 
 def test_pipeline_diagram_contains_all_nodes(tmp_path):

@@ -23,14 +23,14 @@ Regras (severidade "error" reprova o código, "warning" apenas avisa):
   R6  paleta qualitativa com > 8 categorias              -> warning
   R7  código com erro de sintaxe                          -> error
 """
+
 from __future__ import annotations
 
 import ast
-import json
-from dataclasses import asdict, dataclass, field
 
-from src.data_prep import PROFILE
 from src import palettes
+from src.agents.state import AuditResult, Finding
+from src.data_prep import load_profile
 
 # ---------------------------------------------------------------------------
 # Dicionários de conhecimento: nome de colormap -> tipo de paleta
@@ -80,46 +80,6 @@ RECOMMENDED = {
     "ordinal_temporal": "paleta sequencial (cmap='viridis')",
     "quantitative_continuous": "paleta sequencial (cmap='viridis'); divergente só com centro (TwoSlopeNorm)",
 }
-
-
-# ---------------------------------------------------------------------------
-# Estruturas de resultado
-# ---------------------------------------------------------------------------
-@dataclass
-class Finding:
-    """Uma violação ou aviso encontrado no código."""
-    rule: str            # ex.: "R1"
-    severity: str        # "error" | "warning" | "info"
-    line: int            # linha do código (0 se não aplicável)
-    message: str         # o que está mal
-    suggestion: str = "" # como corrigir (vai para o prompt do gerador)
-
-
-@dataclass
-class AuditResult:
-    """Veredicto da auditoria."""
-    approved: bool
-    findings: list[Finding] = field(default_factory=list)
-
-    @property
-    def errors(self) -> list[Finding]:
-        return [f for f in self.findings if f.severity == "error"]
-
-    def to_dict(self) -> dict:
-        return {"approved": self.approved, "findings": [asdict(f) for f in self.findings]}
-
-    def feedback(self) -> str:
-        """Texto para devolver ao agente gerador, a pedir reescrita."""
-        if not self.findings:
-            return "Auditoria de cor aprovada."
-        lines = []
-        for f in self.findings:
-            if f.severity == "info":
-                continue
-            lines.append(f"[{f.rule}/{f.severity}] linha {f.line}: {f.message}"
-                         + (f" -> {f.suggestion}" if f.suggestion else ""))
-        return "\n".join(lines)
-
 
 # ---------------------------------------------------------------------------
 # Classificação de paletas
@@ -283,15 +243,9 @@ class _Auditor(ast.NodeVisitor):
                 return self._name_of(expr.args[0])  # get_cmap("viridis"), color_palette("Set1")
         return None
 
-
 # ---------------------------------------------------------------------------
 # API pública
 # ---------------------------------------------------------------------------
-def load_profile() -> dict:
-    """Carrega o dicionário de dados gerado por data_prep.py."""
-    return json.loads(PROFILE.read_text(encoding="utf-8"))
-
-
 def static_audit(code: str, profile: dict | None = None) -> AuditResult:
     """Camada 1: auditoria estática determinística via AST."""
     profile = profile or load_profile()
@@ -307,68 +261,15 @@ def static_audit(code: str, profile: dict | None = None) -> AuditResult:
 
 
 def audit_color(code: str, profile: dict | None = None, llm=None) -> AuditResult:
-    """Auditoria completa: camada estática + (opcional) juiz LLM.
+    """Auditoria completa: camada estática + (opcional) juiz LLM (ver judge.py).
 
     `llm` é qualquer modelo LangChain com `.with_structured_output`. Se for None,
     só corre a camada estática (rápida, sem custo, determinística).
     """
+    from src.agents.judge import llm_judge
     profile = profile or load_profile()
     result = static_audit(code, profile)
     if llm is not None:
-        result = _merge(result, llm_judge(code, profile, llm))
+        findings = result.findings + llm_judge(code, profile, llm)
+        result = AuditResult(not any(f.severity == "error" for f in findings), findings)
     return result
-
-
-# ---------------------------------------------------------------------------
-# Camada 2: LLM-as-judge
-# ---------------------------------------------------------------------------
-try:  # pydantic vem com o langchain; falha suave se não existir
-    from pydantic import BaseModel, Field
-
-    class JudgeFinding(BaseModel):
-        severity: str = Field(description="'error' ou 'warning'")
-        message: str
-        suggestion: str = ""
-
-    class JudgeVerdict(BaseModel):
-        """Resposta estruturada do juiz."""
-        findings: list[JudgeFinding] = Field(default_factory=list)
-except ImportError:  # pragma: no cover
-    JudgeVerdict = None
-
-JUDGE_PROMPT = """És um auditor de visualização de dados (Wilke, "Fundamentals of Data Visualization", cap. 4).
-Avalia SÓ o uso de COR no código abaixo. Verifica se o tipo de escala de cor é adequado à natureza
-de cada variável mapeada em cor:
-- categórica nominal -> paleta qualitativa;
-- contínua/ordenada  -> paleta sequencial perceptualmente uniforme;
-- divergente apenas se existir um centro com significado, e esse centro tem de estar definido.
-Aponta também cores não acessíveis a daltónicos ou arco-íris. Não repitas problemas triviais de estilo.
-Devolve apenas problemas reais (lista vazia se estiver tudo bem).
-
-Dicionário de dados (natureza de cada variável):
-{profile}
-
-Código:
-```python
-{code}
-```"""
-
-
-def llm_judge(code: str, profile: dict, llm) -> list[Finding]:
-    """Pede ao LLM um veredicto estruturado. Falhas do LLM não bloqueiam o fluxo."""
-    slim = {k: {"nature": v["nature"], "cardinality": v["cardinality"]} for k, v in profile.items()}
-    prompt = JUDGE_PROMPT.format(profile=json.dumps(slim, ensure_ascii=False), code=code)
-    try:
-        verdict = llm.with_structured_output(JudgeVerdict).invoke(prompt)
-    except Exception as e:  # rede, quota, formato... o grafo decide o que fazer
-        return [Finding("LLM", "info", 0, f"Juiz LLM indisponível: {type(e).__name__}")]
-    out = []
-    for f in verdict.findings:
-        sev = f.severity if f.severity in ("error", "warning") else "warning"
-        out.append(Finding("LLM", sev, 0, f.message, f.suggestion))
-    return out
-
-
-def _merge(result: AuditResult, extra: list[Finding]) -> AuditResult:
-    findings = result.findings + extra
-    return AuditResult(not any(f.severity == "error" for f in findings), findings)

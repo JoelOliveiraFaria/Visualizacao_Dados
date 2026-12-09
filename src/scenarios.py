@@ -17,8 +17,7 @@ import shutil
 import sys
 import time
 
-from src.agents.geometry import run_geometry
-from src.agents.graph import get_llm
+from src.agents.graph import get_llm, run_pipeline
 from src.data_prep import ROOT
 
 S_BASE = "Scatter de PIB per capita (eixo x) vs esperança de vida (eixo y) em 2007. "
@@ -91,7 +90,7 @@ def main(argv=None):
         if k:
             time.sleep(pause)
         print(f"-> {name} ...", flush=True)
-        out = run_geometry(request, llm=llm, selector_llm=llm, critic_llm=llm, label=name)
+        out = run_pipeline(request, llm=llm, selector_llm=llm, critic_llm=llm, label=name)
         r = by_name[name] = summarize(name, expected, out)
         print(f"   {r['status']} | geometria={r['chosen_geometry']} (esperada {expected}, "
               f"{'OK' if r['matches_expected'] else 'DIFERENTE'}) | iterações={r['iterations']} | "

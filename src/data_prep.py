@@ -96,6 +96,11 @@ def build_profile(df: pd.DataFrame) -> dict:
     return prof
 
 
+def load_profile() -> dict:
+    """Carrega o dicionário de dados (natureza de cada variável) gerado por `main()`."""
+    return json.loads(PROFILE.read_text(encoding="utf-8"))
+
+
 def main() -> None:
     """Ponto de entrada: dados brutos -> CSV limpo + perfil JSON."""
     df = load_clean()

@@ -18,6 +18,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.agents.state import GraphState
 from src.data_prep import ROOT
 
 GENERATED_DIR = ROOT / "outputs" / "generated"  # scripts gerados (rastreabilidade)
@@ -62,3 +63,23 @@ def run_code(code: str, name: str = "generated", timeout: int = 90) -> ExecResul
         return ExecResult(False, None, "O código correu mas não gravou a figura. "
                           "Usar plt.savefig(OUTPUT_PATH, bbox_inches='tight').", str(script))
     return ExecResult(True, str(out_path), "", str(script))
+
+
+def make_execute_node(name: str = "geo"):
+    """Cria o nó `execute` (PAPEL: EXECUTOR). `name` é o prefixo dos ficheiros gerados.
+
+      Lê do estado    : code, iterations
+      Escreve no estado: error, figure_path, status="success" se correu bem
+    """
+
+    def execute(state: GraphState) -> dict:
+        """NÓ EXECUTOR: corre o código num subprocesso e devolve figura ou traceback."""
+        res = run_code(state["code"], name=name)
+        update = {"error": res.error, "figure_path": res.figure_path,
+                  "history": [{"iteration": state["iterations"], "stage": "execute", "ok": res.ok,
+                               "error": res.error, "script": res.script_path}]}
+        if res.ok:
+            update["status"] = "success"
+        return update
+
+    return execute

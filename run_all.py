@@ -44,8 +44,9 @@ def run_data():
 
 
 def run_plots(year: int):
-    from src import plots
+    from src import plots, plots_trends
     plots.main(year)
+    plots_trends.main(year)
 
 
 def run_diagram():
@@ -91,7 +92,7 @@ def main():
     t0 = time.time()
     n = 1
     step(n, "Dados: bruto -> limpo + dicionário de variáveis", run_data); n += 1
-    step(n, f"Figuras de referência F1-F6 e G1-G9 (ano {args.year})", lambda: run_plots(args.year)); n += 1
+    step(n, f"Figuras de referência F1-F6, G1-G9 e H1-H8 (ano {args.year})", lambda: run_plots(args.year)); n += 1
     step(n, "Diagrama do pipeline (outputs/graph.mmd)", run_diagram); n += 1
     if not args.skip_tests:
         step(n, "Testes (pytest, LLM simulado)", run_tests); n += 1

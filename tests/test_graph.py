@@ -1,9 +1,10 @@
 """Testes do ciclo mínimo com LLM falso: sem rede, sem custos."""
 from types import SimpleNamespace
 
-from src.agents.graph import build_graph, run_request, route_after_audit
-from src.agents.audit import load_profile
-from src.agents.nodes import extract_code
+from src.agents.simple_cycle import build_graph, run_request
+from src.agents.graph import route_after_audit
+from src.data_prep import load_profile
+from src.agents.generator import extract_code
 
 GOOD = '''import pandas as pd, matplotlib.pyplot as plt
 df = pd.read_csv("data/gapminder_clean.csv"); d = df[df.year == 2007]

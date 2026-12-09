@@ -1,8 +1,8 @@
-"""Pipeline agêntico ÚNICO (Parte I): do pedido em linguagem natural à figura.
+"""PONTO DE ENTRADA do pipeline agêntico: do pedido em linguagem natural à figura.
 
-Um só grafo LangGraph cobre os dois requisitos LangChain/LangGraph da Parte I. Os nós estão
-implementados em `src.agents.geometry`; este módulo é o ponto de entrada e documenta que
-requisito do enunciado cada nó satisfaz (para o relatório e para a defesa).
+É por aqui que se usa o sistema (linha de comandos ou Python). A lógica está nos ficheiros por papel
+(ver src/agents/__init__.py para o mapa); este módulo só documenta que requisito do enunciado cada nó
+satisfaz (para o relatório e para a defesa) e oferece o comando.
 
     parse -> analyze -> select -> generate -> audit -> execute -> critique -> END
                                      ^           |        |          |
@@ -10,11 +10,9 @@ requisito do enunciado cada nó satisfaz (para o relatório e para a defesa).
 
 Executar:  python -m src.agents.pipeline "Esperança de vida por país em 2007" [--year 2002] [--no-critic]
 """
-from src.agents.geometry import (build_geometry_graph as build_pipeline, main,
-                                 run_geometry as run_pipeline, save_geometry_diagram)
-from src.data_prep import ROOT
+from src.agents.graph import build_pipeline, get_llm, run_pipeline, save_pipeline_diagram  # noqa: F401 (reexportados)
 
-# Que requisito do enunciado (Parte I) cada nó do grafo satisfaz.
+# Que requisito do enunciado cada nó do grafo satisfaz.
 NODE_REQUIREMENTS = {
     "parse":    "Pipeline LangChain: saída estruturada (pydantic) converte o pedido numa especificação validada",
     "analyze":  "Requisito: analisa o volume e a cardinalidade das variáveis no dataset",
@@ -27,9 +25,30 @@ NODE_REQUIREMENTS = {
 }
 
 
-def save_pipeline_diagram(path=None) -> str:
-    """Grava o diagrama Mermaid do pipeline completo (com o nó de crítica) em outputs/graph.mmd."""
-    return save_geometry_diagram(path or (ROOT / "outputs" / "graph.mmd"))
+def main(argv=None) -> None:
+    """CLI: um pedido em linguagem natural -> figura."""
+    import argparse
+    ap = argparse.ArgumentParser(description="Pipeline agêntico de visualização")
+    ap.add_argument("request", nargs="*", help="pedido em linguagem natural")
+    ap.add_argument("--year", type=int, default=None, help="ano a representar (default: o do pedido, ou 2007)")
+    ap.add_argument("--no-critic", action="store_true", help="desativa a crítica visual (poupa chamadas à API)")
+    args = ap.parse_args(argv)
+    req = " ".join(args.request) or "Esperança de vida por país em 2007"
+    llm = get_llm()
+    out = run_pipeline(req, llm=llm, selector_llm=llm, critic_llm=None if args.no_critic else llm, year=args.year)
+    dec = out.get("decision", {})
+    print("estado:", out["status"], "| iterações:", out["iterations"])
+    crit = out.get("critique")
+    if crit:
+        print("crítica visual:", "aprovada" if crit["approved"] else "REPROVADA (aceite no limite)",
+              f"| {len(crit['issues'])} problema(s)", crit.get("note", ""))
+        for i in crit["issues"]:
+            print(f"   [{i['severity']}] {i['message']}")
+    print("geometria:", dec.get("geometry"), f"({dec.get('source')}, regra {dec.get('rule')}) -", dec.get("reason"))
+    print("figura:", out.get("figure_path"))
+    print("log:", out["log_path"])
+    if out["status"] != "success":
+        print("erro:", out.get("error"))
 
 
 if __name__ == "__main__":

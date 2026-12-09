@@ -1,8 +1,8 @@
 """Testes do auditor de cor de cor: casos bons, maus e integração."""
 import pytest
 
-from src.agents.audit import audit_color, classify_cmap, load_profile, static_audit
-from src.data_prep import ROOT
+from src.agents.color_auditor import audit_color, classify_cmap, static_audit
+from src.data_prep import ROOT, load_profile
 
 PROFILE = load_profile()
 
